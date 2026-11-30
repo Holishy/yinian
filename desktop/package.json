@@ -1,8 +1,8 @@
 {
-  "name": "suj-quick-todo-shell",
+  "name": "yinian-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "一念 · 一句话变待办 —— Electron 悬浮窗壳（数智马拉松 第 7 步）",
+  "description": "一念 · 一句话变待办 —— Windows 桌面壳（双窗口 + 悬浮小窗）",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
