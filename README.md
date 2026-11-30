@@ -60,10 +60,10 @@ docs/        AI 设计文档与回归测试
 | 平台 | 方式 |
 | --- | --- |
 | 网页版 | 直接用上面的在线地址，无需安装 |
-| Windows | Releases 页下载 `一念.exe`（portable 单文件，免安装，双击即用） |
+| Windows | Releases 页下载 `yinian-v1.0.0-win-x64.zip`，解压后双击 `一念.exe`（portable 单文件，免安装） |
 | Android | [`web/download/yinian.apk`](web/download/yinian.apk)（120 KB，随仓库提供；手机扫码见 `download.html`） |
 
-> 仓库只收源码与构建脚本，不收 Windows 可执行文件——exe 约 105 MB，超出 GitHub 单文件 100 MB 上限，因此走 Releases 附件发布。APK 只有 120 KB，下载页要用，所以随仓库一起提供。
+> 仓库只收源码与构建脚本，不收 Windows 可执行文件——exe 约 105 MB，超出 GitHub 单文件 100 MB 上限，因此打包成 zip 走 Releases 附件发布（GitHub 附件类型白名单不含 `.exe`，直接传会被拒）。APK 只有 120 KB，下载页要用，所以随仓库一起提供。
 
 ## 本地运行
 
