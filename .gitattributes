@@ -1,0 +1,6 @@
+# 统一换行符，避免 Windows 下编辑后 shell 脚本被执行时报 \r 错误
+* text=auto
+*.sh text eol=lf
+*.png binary
+*.apk binary
+*.svg text

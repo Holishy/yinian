@@ -1,0 +1,1109 @@
+/* ============ 基础 ============ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0f1117;
+  --card: #171a23;
+  --card-hover: #1d2130;
+  --border: #262b3a;
+  --text: #e8eaf2;
+  --text-dim: #8b93a7;
+  --accent: #6c8cff;
+  --accent-soft: rgba(108, 140, 255, 0.15);
+  --high: #ff5c5c;
+  --medium: #ffb020;
+  --low: #8b93a7;
+  --done: #4caf7d;
+  --danger: #ff5c5c;
+}
+
+body {
+  /* v4.4：两团微弱光晕垫底，页面不再是一整片死黑 */
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(108, 140, 255, 0.13), transparent 60%),
+    radial-gradient(700px 380px at -15% 15%, rgba(139, 92, 246, 0.10), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+/* ============ 头部 ============ */
+header { margin-bottom: 24px; }
+
+header h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+/* 品牌名渐变色：整页视觉锚点（v4.4） */
+header h1 .brand {
+  background: linear-gradient(90deg, #93aaff 0%, #b9a3ff 55%, #d9c6ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.tagline {
+  color: var(--text-dim);
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+/* ============ 输入卡片 ============ */
+.input-card {
+  /* 左上蓝紫染 + 基础卡色，一点“玻璃感”（v4.4） */
+  background:
+    linear-gradient(160deg, rgba(108, 140, 255, 0.08), rgba(23, 26, 35, 0) 45%),
+    var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 28px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* 输入区聚焦时亮一圈光 */
+.input-card:focus-within {
+  border-color: rgba(108, 140, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(108, 140, 255, 0.12), 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  color: var(--text);
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+textarea::placeholder { color: var(--text-dim); }
+
+.input-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+  padding: 8px 18px;
+  transition: opacity 0.15s, transform 0.05s;
+}
+
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+#add-btn {
+  background: linear-gradient(135deg, #6c8cff, #8b5cf6);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(108, 140, 255, 0.35);
+}
+
+#add-btn:hover { filter: brightness(1.08); }
+
+button.ghost {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+
+/* ============ 状态行 ============ */
+.status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-dim);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.status.error { background: rgba(255, 92, 92, 0.12); color: var(--high); }
+.status.clarify { background: rgba(255, 176, 32, 0.12); color: var(--medium); }
+
+/* !important 是故意的：.hidden 必须压过任何组件自己的 display 规则，
+   否则登录浮层这类后定义的样式会把它顶出来（今天就栽在这） */
+.hidden { display: none !important; }
+
+/* ============ 列表 ============ */
+.group-title {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin: 22px 0 10px;
+  letter-spacing: 1px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.task:hover {
+  background: var(--card-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+/* 勾选框 */
+.task input[type="checkbox"] {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--text-dim);
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.task input[type="checkbox"]:checked {
+  background: var(--done);
+  border-color: var(--done);
+}
+
+.task input[type="checkbox"]:checked::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+}
+
+/* 中间信息区 */
+.task-body { flex: 1; min-width: 0; }
+
+.task-title {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task.done .task-title {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+
+.task-meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.due { font-size: 12px; color: var(--text-dim); }
+.due.overdue { color: var(--high); }
+.due.soon { color: var(--medium); }
+
+.pri {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+
+.pri.high { color: var(--high); background: rgba(255, 92, 92, 0.12); }
+.pri.medium { color: var(--medium); background: rgba(255, 176, 32, 0.12); }
+.pri.low { color: var(--low); background: rgba(139, 147, 167, 0.12); }
+
+.cat {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 20px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* 删除按钮 */
+.del {
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 16px;
+  padding: 4px 8px;
+}
+
+.del:hover { color: var(--danger); }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  color: var(--text-dim);
+  padding: 48px 0;
+  font-size: 14px;
+}
+
+/* v4.4：原底端“PC 悬浮窗 · 手机同步 · 微信提醒”文案已按用户要求移除 */
+
+/* ============ 手机适配 ============ */
+@media (max-width: 480px) {
+  .container { padding: 20px 12px 40px; }
+  header h1 { font-size: 26px; }
+  textarea { font-size: 16px; } /* 16px 防止 iOS 聚焦时自动放大 */
+  .task { padding: 12px; gap: 10px; }
+}
+
+/* ============ 头部退出按钮 ============ */
+.logout {
+  position: absolute;
+  top: 32px;
+  right: 16px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.logout:hover { color: var(--text); }
+
+/* header 右上角按钮组（v4.6）：手机版入口 + 用户页并排 */
+.header-actions {
+  position: absolute; top: 32px; right: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.header-actions .logout { position: static; }
+a.logout { text-decoration: none; display: inline-flex; align-items: center; line-height: 1.4; }
+
+/* 安卓 APK 内（UA 带 YinianApp）：已经在手机上了，隐藏桌面/下载入口 */
+html.in-app #app-link { display: none; }
+html.in-app #invoke-shell-fab { display: none; }
+
+/* ============ 登录层 ============ */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 18, 0.85);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.auth-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px 24px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.auth-card h2 { font-size: 20px; }
+
+.auth-hint {
+  color: var(--text-dim);
+  font-size: 13px;
+  margin: 6px 0 18px;
+}
+
+.auth-card input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 15px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  outline: none;
+  font-family: inherit;
+}
+
+.auth-card input:focus { border-color: var(--accent); }
+
+.auth-row { display: flex; gap: 10px; }
+.auth-row input { flex: 1; margin-bottom: 12px; }
+.auth-row button {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+#send-code-btn { width: 110px; }
+
+.auth-primary {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  padding: 11px;
+}
+
+.auth-status {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.auth-status.error { color: var(--high); }
+
+/* ============ 登录层：模式切换 tab / 辅助链接 ============ */
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 16px;
+}
+
+.auth-tab {
+  flex: 1;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  padding: 8px 4px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.auth-tab:hover { color: var(--text); }
+.auth-tab.active { background: var(--card); color: var(--text); font-weight: 600; }
+
+.auth-links { display: flex; justify-content: center; margin-top: 12px; }
+
+.auth-link {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 13px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.auth-link:hover { color: var(--accent); }
+
+/* ============ 用户页（账户设置） ============ */
+.user-card { max-width: 430px; max-height: 86vh; overflow-y: auto; }
+
+.user-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.user-close {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.user-close:hover { color: var(--text); }
+
+.user-section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.user-section:first-of-type { border-top: none; margin-top: 0; padding-top: 0; }
+
+.user-label {
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: .3px;
+  margin-bottom: 8px;
+}
+
+.user-email { font-size: 14px; color: var(--text); word-break: break-all; }
+
+.user-tip {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+
+.user-card input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  outline: none;
+  font-family: inherit;
+}
+
+.user-card input:focus { border-color: var(--accent); }
+
+.user-card .auth-row { display: flex; gap: 8px; }
+.user-card .auth-row input { flex: 1; margin-bottom: 10px; }
+.user-card .auth-row button {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 0 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.user-btn-row { display: flex; gap: 8px; margin-top: 4px; }
+
+/* 关键：.auth-primary 自带 width:100%，在 flex 行里会把兄弟按钮挤成一个字宽
+   （真踩过：「保存并测试」被压成竖排）。这里把宽度交还给 flex。 */
+.user-btn-row .auth-primary {
+  flex: 1 1 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+.user-btn-row .user-ghost-btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+
+.user-ghost-btn {
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.user-ghost-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.user-logout {
+  width: 100%;
+  margin-top: 22px;
+  background: transparent;
+  color: var(--high);
+  border: 1px solid rgba(255, 92, 92, 0.3);
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 11px;
+  cursor: pointer;
+}
+
+.user-logout:hover { background: rgba(255, 92, 92, 0.08); }
+
+/* ============ 未配置 AI Key 提示条 ============ */
+.ai-key-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(108, 140, 255, 0.35);
+  background: rgba(108, 140, 255, 0.08);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.ai-key-hint button {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ai-key-hint button:hover { text-decoration: underline; }
+
+/* 壳模式（悬浮小窗）不放这条：小窗没有 header，提示会挤占输入区 */
+body.shell-mode .ai-key-hint { display: none; }
+
+/* ============ 地点 chip（任务行和详情弹窗共用） ============ */
+.loc {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* ============ 重要性确认条 ============ */
+/* 新任务入库后逐条问"重要吗"：问题在左，三个选项 + 跳过在右 */
+.confirm-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+}
+
+.confirm-q {
+  font-size: 14px;
+  flex: 1;
+  min-width: 140px;
+  line-height: 1.5;
+}
+
+.confirm-btn {
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+}
+
+.confirm-btn.high { color: var(--high); background: rgba(255, 92, 92, 0.12); }
+.confirm-btn.medium { color: var(--medium); background: rgba(255, 176, 32, 0.12); }
+.confirm-btn.low { color: var(--low); background: rgba(139, 147, 167, 0.12); }
+
+/* 详情弹窗里当前选中的重要性：描边 + 加粗 */
+.confirm-btn.active { border-color: currentColor; font-weight: 600; }
+
+.confirm-skip {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+.confirm-skip:hover { color: var(--text); }
+
+/* ============ 日历 ============ */
+.calendar-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 28px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cal-nav {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  font-size: 16px;
+  padding: 2px 10px;
+  line-height: 1.4;
+}
+
+.cal-nav:hover { color: var(--text); }
+
+.cal-title {
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cal-all {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-week {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-dim);
+  padding: 4px 0;
+}
+
+.cal-day {
+  position: relative;
+  text-align: center;
+  font-size: 13px;
+  padding: 9px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text);
+  transition: background 0.12s;
+}
+
+.cal-day:hover { background: var(--card-hover); }
+
+.cal-day.blank { cursor: default; }
+.cal-day.blank:hover { background: transparent; }
+
+.cal-day.today { color: var(--accent); font-weight: 700; }
+
+.cal-day.selected {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 选中态覆盖 today 的颜色，保持白字 */
+.cal-day.selected.today { color: #fff; }
+
+/* 有任务的日期：数字下方一个小圆点 */
+.cal-day.has-tasks::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cal-day.selected.has-tasks::after { background: #fff; }
+
+/* ============ 详情弹窗 ============ */
+/* 外层遮罩复用 .auth-overlay，这里只管卡片本身 */
+.detail-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  padding: 24px 22px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.detail-head h3 {
+  font-size: 18px;
+  line-height: 1.4;
+  word-break: break-all;
+  padding-top: 2px;
+}
+
+.detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+/* 弹窗里的时间比列表行稍大一点 */
+.detail-chips .due { font-size: 13px; }
+
+.quote {
+  font-size: 13px;
+  color: var(--text-dim);
+  font-style: italic;
+  border-left: 3px solid var(--border);
+  padding: 4px 0 4px 10px;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+.detail-time {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+
+/* 弹窗里的"重要性："标签不做 flex:1，免得把按钮挤到最右 */
+.detail-actions .confirm-q {
+  flex: none;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.detail-done {
+  background: var(--done);
+  color: #fff;
+  font-size: 13px;
+  padding: 7px 16px;
+  margin-left: auto;
+}
+
+.detail-del {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 7px 14px;
+}
+
+.detail-del:hover { color: var(--danger); border-color: var(--danger); }
+
+/* ============ 手机适配：日历和弹窗 ============ */
+@media (max-width: 480px) {
+  .cal-grid { gap: 2px; }
+  .cal-day { padding: 7px 0; font-size: 12px; }
+  .cal-day.has-tasks::after { bottom: 2px; width: 3px; height: 3px; }
+  .confirm-q { min-width: 100%; }  /* 独占一行，按钮换行排列 */
+  .detail-card { padding: 20px 16px; }
+  .detail-done { margin-left: 0; }
+}
+
+/* ============ 头部 logo ============ */
+.logo {
+  width: 28px;
+  height: 28px;
+  vertical-align: -4px;
+  margin-right: 8px;
+}
+
+/* ============ 分组折叠 ============ */
+.group-title {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chevron {
+  font-size: 11px;
+  width: 14px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.section.collapsed .section-body { display: none; }
+
+/* ============ AI 追问卡 ============ */
+.clarify-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--medium);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+}
+
+.clarify-q {
+  font-size: 14px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.clarify-row { display: flex; gap: 8px; }
+
+.clarify-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 8px 10px;
+  outline: none;
+  font-family: inherit;
+}
+
+.clarify-row input:focus { border-color: var(--accent); }
+
+.clarify-btn {
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+.clarify-row .confirm-skip { white-space: nowrap; }
+
+/* 确认条里的地点修改输入框 */
+.confirm-input {
+  flex: 1;
+  min-width: 140px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 6px 10px;
+  outline: none;
+  font-family: inherit;
+}
+
+.confirm-input:focus { border-color: var(--accent); }
+
+/* ============ 详情弹窗：AI 补充 + 编辑表单 ============ */
+.detail-supplement { display: flex; gap: 8px; margin-bottom: 16px; }
+
+.detail-supplement input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+  font-family: inherit;
+}
+
+.detail-supplement input:focus { border-color: var(--accent); }
+.detail-supplement button { white-space: nowrap; font-size: 12px; padding: 6px 12px; }
+
+.edit-form .form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.edit-form .form-row label {
+  width: 48px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.edit-form input[type="text"],
+.edit-form input[type="date"],
+.edit-form input[type="datetime-local"],
+.edit-form select {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 7px 10px;
+  outline: none;
+  font-family: inherit;
+  color-scheme: dark;   /* 日期/时间选择器跟深色主题 */
+}
+
+.edit-form input:focus, .edit-form select:focus { border-color: var(--accent); }
+
+.edit-form .form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ============ 手机适配：追问卡和补充框 ============ */
+@media (max-width: 480px) {
+  .clarify-row { flex-wrap: wrap; }
+  .clarify-row input { min-width: 100%; }
+  .detail-supplement { flex-wrap: wrap; }
+  .detail-supplement input { min-width: 100%; }
+}
+
+/* ============ 壳模式（Electron 悬浮窗）============
+   只在 body.shell-mode 下生效；普通浏览器完全看不到这些。
+   透明窗口 → 下面卡片的圆角四角是透明的，浮起来更干净。 */
+body.shell-mode { background: transparent; }
+body.shell-mode .container { display: none; }
+body.shell-mode .logout { display: none; }
+
+#shell-ui { display: none; position: fixed; inset: 0; z-index: 200; }
+body.shell-mode #shell-ui { display: block; }
+
+/* 收起态：贴边小条（铺满整个窗口，四角圆角透明） */
+#shell-bar {
+  position: absolute; top: 0; left: 0; right: 0; height: 44px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 16px;
+  background: linear-gradient(135deg, #232a47, #141722);
+  border: 1px solid #323954;
+  border-radius: 12px;
+  color: var(--text);
+  cursor: pointer; user-select: none;
+  /* v4.4：顶部 1px 内高光，浮窗质感 */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.45);
+  transition: background .15s;
+}
+#shell-bar:hover { background: linear-gradient(135deg, #2a3257, #191d2c); }
+#shell-bar .shell-bar-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;           /* 不许被 .shell-bar-text 压缩（之前塌成小点的原因） */
+  padding: 4px 4px 4px 0;   /* 扩大拖动手柄命中区 */
+  margin: -4px 0;
+}
+#shell-bar .shell-bar-logo svg { display: block; width: 22px; height: 22px; }
+#shell-bar .shell-bar-text { font-size: 13px; color: var(--text-dim); }
+
+/* 展开态：速记面板（留 8px 边给阴影，四角透明） */
+#shell-panel {
+  position: absolute; top: 8px; left: 8px; right: 8px;
+  /* height:auto：窗口高度由内容驱动（measureShellHeight → sj:resize），
+     不再"下面空一大块"；内容超过窗口上限(560)时才 max-height 接管、
+     面板内部滚动（滚动条已隐藏） */
+  height: auto; max-height: calc(100% - 16px);
+  /* v4.4：纵向渐变底，比纯平色更有层次 */
+  background: linear-gradient(180deg, #151929 0%, #0f1117 70%);
+  border: 1px solid #303752;
+  border-radius: 14px;
+  padding: 12px;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+  box-shadow: 0 16px 48px rgba(0,0,0,.5);
+}
+.shell-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.shell-panel-title { font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+.shell-panel-title-logo { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+.shell-icon-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-dim); font-size: 15px; line-height: 1;
+  padding: 3px 10px; border-radius: 8px;
+}
+.shell-icon-btn:hover { color: var(--text); background: var(--card); }
+
+/* 面板里复用主页面的输入卡片 / 确认条 / 追问卡：收紧多余间距 */
+#shell-panel .input-card { margin-bottom: 12px; }
+#shell-panel .confirm-bar { margin-bottom: 10px; }
+#shell-panel .clarify-card { margin-bottom: 0; }
+#shell-panel .status { font-size: 12px; }
+
+/* ———— 壳模式 v2：精小 + 最近临近待办 ———— */
+/* 收起小条：文字紧凑、✕ 靠右 */
+body.shell-mode #shell-bar { gap: 6px; padding: 0 10px; border-radius: 12px 12px 0 0; border-bottom: none; }
+body.shell-mode #shell-bar .shell-bar-text { flex: 1; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.shell-mode #shell-bar .shell-icon-btn { margin-left: auto; }
+/* 收起态小条下方的临近列表：固定 3 行高（90px），超出用鼠标滚动看更多；
+   背景 0.78 半透明（比全透明显，又没把桌面完全盖死） */
+.shell-today-mini {
+  position: absolute; left: 0; right: 0; top: 44px; height: 90px;
+  overflow-y: auto; scrollbar-width: none;
+  padding: 4px 8px 8px;
+  background: rgba(15, 17, 26, .78);
+  border: 1px solid #323954; border-top: none;
+  border-radius: 0 0 12px 12px;
+}
+/* 展开面板：精小 —— 输入单行、按钮收紧、去状态反馈 */
+body.shell-mode #shell-panel { padding: 10px; }
+body.shell-mode #shell-panel .input-card { margin-bottom: 8px; padding: 8px; }
+body.shell-mode #shell-panel .input-card textarea { resize: none; height: 34px; min-height: 34px; font-size: 13px; line-height: 20px; padding: 5px 8px; }
+body.shell-mode #shell-panel .input-actions { gap: 6px; margin-top: 6px; }
+body.shell-mode #shell-panel .input-actions #add-btn { padding: 4px 12px; font-size: 12px; }
+body.shell-mode #shell-panel .input-actions #mic-btn { padding: 4px 8px; font-size: 12px; }
+body.shell-mode #shell-panel .status { display: none; }   /* 去掉“已记录N条”；缩回靠 textContent 仍触发 */
+/* 面板 head 操作按钮组 */
+.shell-panel-actions { display: inline-flex; gap: 4px; }
+.shell-panel-actions .shell-icon-btn { padding: 3px 8px; font-size: 13px; }
+/* 最近临近待办列表：最高 240px（≈8 行），超出滚轮原地滚动；
+   少于 8 条时保持内容自适应高度（窗口高度仍跟随内容收放） */
+.shell-today { margin-top: 4px; max-height: 240px; overflow-y: auto; scrollbar-width: none; }
+/* 展开面板的列表：最高 240px（≈8 行），超出原地滚动（滚轮），窗口高度不跟着内容无限长 */
+#shell-today { max-height: 240px; overflow-y: auto; scrollbar-width: none; }
+.shell-today-title { font-size: 11px; color: var(--text-dim); margin: 8px 0 4px; letter-spacing: .04em; }
+.shell-today-empty { font-size: 12px; color: var(--text-dim); opacity: .7; padding: 6px 2px; }
+.shell-item { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 8px; margin-bottom: 2px; font-size: 12px; line-height: 1.3; }
+.shell-item:hover { background: var(--card); }
+.shell-item-dot { width: 6px; height: 6px; border-radius: 50%; background: #f5a623; flex: none; }
+.shell-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell-item-when { color: var(--text-dim); font-size: 11px; flex: none; }
+.shell-today-mini .shell-item { padding: 4px 6px; }
+/* 收起态也显示时间（右对齐）："标题…今天 12:00" 比只有标题明确 */
+.shell-today-mini .shell-today-empty { padding: 2px 6px; }
+
+/* —— 小窗可鼠标拖动（v3，仅壳模式生效；普通浏览器忽略这些属性）——
+   v4.3 修正：小条本体不能再是 drag 区（drag 区会吞掉 click 事件，
+   "点这里说一句"就点不动了）→ 小条可点、只有左侧 ⚡ 是拖动手柄；
+   面板标题栏仍是手柄，里面的按钮单独 no-drag */
+body.shell-mode #shell-bar { -webkit-app-region: no-drag; }
+body.shell-mode #shell-bar .shell-bar-logo {
+  -webkit-app-region: drag;   /* ⚡ 按住图标即可拖动小窗（padding 在上面基础规则里给） */
+}
+body.shell-mode #shell-bar .shell-icon-btn { -webkit-app-region: no-drag; }
+body.shell-mode #shell-panel .shell-panel-head { -webkit-app-region: drag; }
+body.shell-mode #shell-panel .shell-panel-actions { -webkit-app-region: no-drag; }
+
+/* —— “唤起小窗”悬浮按钮（仅浏览器；壳内隐藏）—— */
+#invoke-shell-fab {
+  position: fixed; right: 16px; bottom: 16px; z-index: 90;
+  padding: 9px 16px; border: none; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(135deg, #6c8cff, #8b5cf6); color: #fff; font-size: 13px; font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .4);
+  transition: filter .15s;
+}
+#invoke-shell-fab:hover { filter: brightness(1.12); }
+body.shell-mode #invoke-shell-fab { display: none; }
+
+/* —— 跨窗口登录同步（v4）：小窗不弹登录层，登录只在主窗口做 ——
+   两窗共用同一会话（localStorage 共享），主窗口登好后小窗 5 秒内自动跟上 */
+body.shell-mode #auth-overlay { display: none; }
+.shell-login-hint { padding: 16px 8px; text-align: center; font-size: 13px; line-height: 1.7; color: var(--medium); }
+.shell-login-hint small { font-size: 11px; color: var(--text-dim); }
+body.shell-mode #shell-panel .input-card.shell-locked { display: none; }   /* 未登录时面板收掉输入区，由提示条接管 */
+.shell-need-login { color: var(--medium); }   /* 小条"暂无临近待办"换成登录提醒 */
+/* 壳模式隐藏滚动条：鼠标滚轮还能滚，只是不再显示那条丑灰条 */
+body.shell-mode #shell-panel::-webkit-scrollbar,
+body.shell-mode #shell-today::-webkit-scrollbar,
+body.shell-mode .shell-today-mini::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ============ 语音输入：录音中状态（红脉冲） ============ */
+#mic-btn.recording {
+  background: rgba(255, 92, 92, 0.15);
+  border-color: var(--high);
+  color: var(--high);
+  animation: mic-pulse 1.1s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 92, 92, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 92, 92, 0); }
+}

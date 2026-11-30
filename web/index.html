@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一念 · 一句话变待办</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#0f1117">
+<!-- 云端 SDK（CDN 全局版）：登录和云数据库都靠它，本地模式不会调用
+     版本是钉死的（不用 @dev 浮动 tag），避免 SDK 更新意外影响线上行为 -->
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@0.1.4-dev.71e5d1e.202611161655/lib/index.global.js"></script>
+</head>
+<body>
+<script>
+  /* 壳模式（Electron 悬浮窗）：尽早给 body 打标，避免首帧闪出整页深色底 / 完整容器。
+     window.sj 由 Electron 的 preload 注入；普通浏览器没有它，这行是 no-op。 */
+  if (window.sj) document.body.className += " shell-mode";
+  /* 安卓 APK（WebView 壳）会在 UA 末尾加 YinianApp/1.0：
+     用于隐藏"唤起桌面小窗""手机版下载"这类只在别的端才需要的入口 */
+  if (/YinianApp/.test(navigator.userAgent)) document.documentElement.className += " in-app";
+</script>
+<div class="container">
+  <header>
+    <h1><img src="favicon.svg" class="logo" alt=""><span class="brand">一念</span></h1>
+    <p class="tagline">把一句话，变成一条待办</p>
+    <div class="header-actions">
+      <a id="app-link" class="logout" href="download.html?sharecode=ADQEQXE5LT" title="手机版 APP（Android APK）">📱 手机版</a>
+      <button id="user-btn" class="logout hidden" title="账户设置 / AI 服务">👤 用户</button>
+    </div>
+  </header>
+
+  <!-- 未配置 AI Key 时提示（只在没配 key 时出现，点按钮直接进用户页） -->
+  <div id="ai-key-hint" class="ai-key-hint hidden">
+    <span>还没配置 AI 服务，现在识别不了</span>
+    <button type="button" id="ai-key-hint-btn">去填我的 API Key →</button>
+  </div>
+
+  <!-- 输入区 -->
+  <section class="input-card">
+    <textarea id="input" rows="2"
+      placeholder="想到什么说什么"></textarea>
+    <div class="input-actions">
+      <button id="mic-btn" class="ghost" title="点一下说话 · 再点一下停止">🎙 语音</button>
+      <button id="add-btn">记下来</button>
+    </div>
+    <div id="status" class="status hidden"></div>
+  </section>
+
+  <!-- AI 追问卡：时间太模糊的任务，AI 在这里问、你在这里答，回答后自动更新那条任务 -->
+  <div id="clarify-card" class="clarify-card hidden">
+    <div id="clarify-q" class="clarify-q"></div>
+    <div class="clarify-row">
+      <input type="text" id="clarify-input" placeholder="比如：周五晚上八点">
+      <button id="clarify-answer-btn" class="clarify-btn">回答</button>
+      <button id="clarify-skip-btn" class="confirm-skip">跳过</button>
+    </div>
+  </div>
+
+  <!-- 重要性确认条：新任务逐条问"重要吗"，不理它就保留 AI 的判断 -->
+  <div id="confirm-bar" class="confirm-bar hidden"></div>
+
+  <!-- 日历：有任务的日期带点，点击查看当天任务 -->
+  <section class="calendar-card">
+    <div class="cal-head">
+      <button id="cal-prev" class="cal-nav">‹</button>
+      <div id="cal-title" class="cal-title"></div>
+      <button id="cal-next" class="cal-nav">›</button>
+      <button id="cal-all" class="cal-all">显示全部</button>
+    </div>
+    <div id="cal-grid" class="cal-grid"></div>
+  </section>
+
+  <!-- 列表区 -->
+  <main id="list"></main>
+</div>
+
+<!-- 登录层：云端模式专用，本地模式永远不显示
+     三种模式（由 auth.js 的 mode 状态控制显隐）：
+       ① password 密码登录（默认）  ② otp 验证码登录 / 注册  ③ reset 重置密码 -->
+<div id="auth-overlay" class="auth-overlay hidden">
+  <div class="auth-card">
+    <h2 id="auth-title">登录 · 一念</h2>
+    <p class="auth-hint" id="auth-hint">登录后，你的待办在所有设备间同步</p>
+
+    <!-- 模式切换（reset 模式隐藏） -->
+    <div class="auth-tabs" id="auth-tabs">
+      <button type="button" class="auth-tab active" data-mode="password">密码登录</button>
+      <button type="button" class="auth-tab" data-mode="otp">验证码登录 / 注册</button>
+    </div>
+
+    <input type="email" id="auth-email" placeholder="邮箱" autocomplete="username">
+
+    <!-- 密码登录 -->
+    <input type="password" id="auth-password" placeholder="密码" autocomplete="current-password">
+
+    <!-- 验证码（otp / reset 共用） -->
+    <div class="auth-row hidden" id="auth-code-row">
+      <input type="text" id="auth-code" placeholder="邮箱验证码" inputmode="numeric" autocomplete="one-time-code">
+      <button id="send-code-btn" type="button">发送验证码</button>
+    </div>
+
+    <!-- 注册时设密码（otp 模式 + 该邮箱还没注册过才显示） -->
+    <input type="password" id="auth-newpwd" class="hidden" placeholder="设置密码（至少 8 位，以后用它登录）" autocomplete="new-password">
+
+    <button id="auth-login-btn" class="auth-primary">登录</button>
+
+    <div class="auth-links">
+      <button type="button" class="auth-link" id="auth-forgot-btn">忘记密码？</button>
+      <button type="button" class="auth-link hidden" id="auth-back-btn">‹ 返回密码登录</button>
+    </div>
+
+    <div id="auth-status" class="auth-status hidden"></div>
+  </div>
+</div>
+
+<!-- 用户页（账户设置）：点 header 的「👤 用户」打开 -->
+<div id="user-overlay" class="auth-overlay hidden">
+  <div class="auth-card user-card">
+    <div class="user-head">
+      <h2>账户设置</h2>
+      <button id="user-close" class="user-close" title="关闭">✕</button>
+    </div>
+
+    <div class="user-section">
+      <div class="user-label">当前账号</div>
+      <div id="user-email" class="user-email">—</div>
+    </div>
+
+    <div class="user-section">
+      <div class="user-label">登录密码</div>
+      <p class="user-tip">忘了密码或想换密码？用邮箱验证码重置。</p>
+      <div id="user-pwd-idle">
+        <button type="button" id="user-pwd-start" class="user-ghost-btn">设置 / 修改密码</button>
+      </div>
+      <div id="user-pwd-flow" class="hidden">
+        <div class="auth-row">
+          <input type="text" id="user-pwd-code" placeholder="邮箱验证码" inputmode="numeric">
+          <button type="button" id="user-pwd-send">发送验证码</button>
+        </div>
+        <input type="password" id="user-pwd-new" placeholder="新密码（至少 8 位）" autocomplete="new-password">
+        <div class="user-btn-row">
+          <button type="button" id="user-pwd-commit" class="auth-primary">确认修改</button>
+          <button type="button" id="user-pwd-cancel" class="user-ghost-btn">取消</button>
+        </div>
+      </div>
+      <div id="user-pwd-status" class="auth-status hidden"></div>
+    </div>
+
+    <div class="user-section">
+      <div class="user-label">AI 识别服务</div>
+      <p class="user-tip">项目不内置任何 Key —— 每个用户用自己的。Key 只存在本机浏览器，
+        不上传云端、不跨设备同步（换电脑要重新填）。</p>
+      <input type="text" id="user-ai-url" placeholder="接口地址（OpenAI 兼容）">
+      <input type="text" id="user-ai-model" placeholder="模型名">
+      <input type="password" id="user-ai-key" placeholder="API Key（留空则用内置）" autocomplete="off">
+      <div class="user-btn-row">
+        <button type="button" id="user-ai-save" class="auth-primary">保存并测试</button>
+        <button type="button" id="user-ai-clear" class="user-ghost-btn">恢复默认</button>
+      </div>
+      <div id="user-ai-status" class="auth-status hidden"></div>
+    </div>
+
+    <button id="user-logout" class="user-logout">退出登录</button>
+  </div>
+</div>
+
+<!-- 详情弹窗：点击任意一条待办打开 -->
+<div id="detail-overlay" class="auth-overlay hidden">
+  <div class="detail-card">
+    <div class="detail-head">
+      <h3 id="detail-title"></h3>
+      <button id="detail-close" class="del">✕</button>
+    </div>
+    <div id="detail-body"></div>
+    <div id="detail-actions" class="detail-actions"></div>
+  </div>
+</div>
+
+<!-- 壳模式（Electron 悬浮窗）专用 UI：只在 body.shell-mode 时显示。
+     平时是贴边小条；点击展开成速记面板。面板里的 输入框 / 确认条 / 追问卡
+     是把主页面那几块"搬"进来的（见 app.js setupShellDOM），逻辑全部复用 addFlow。 -->
+<div id="shell-ui">
+  <!-- 收起态：贴边小条（点击展开）+ 退出，小条下方最多 3 条临近待办 -->
+  <div id="shell-bar">
+    <!-- 拖动手柄：应用图标迷你版（v4.5.2）——深色圆角底 + 白色闪电 + 青色对勾徽标，
+         尺寸写死在 svg 属性上，避免 flex 压缩后塌成一个小点 -->
+    <span class="shell-bar-logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 22 22">
+        <defs>
+          <linearGradient id="sbLogoG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1a2436"/><stop offset="1" stop-color="#0d1420"/>
+          </linearGradient>
+        </defs>
+        <rect x="0.5" y="0.5" width="21" height="21" rx="6" fill="url(#sbLogoG)" stroke="#2b3550" stroke-width="1"/>
+        <path d="M13.4 3.4 L7.2 12 L11 12 L9.6 18.6 L15.8 10 L12 10 Z" fill="#ffffff"/>
+        <circle cx="17" cy="16.2" r="3.4" fill="#22d3ee"/>
+        <path d="M15.6 16.2 L16.6 17.3 L18.4 14.9" fill="none" stroke="#0d1420"
+              stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <span class="shell-bar-text">点这里说一句</span>
+    <button id="shell-bar-open" class="shell-icon-btn" title="打开主窗口（双击任意处也可）">⤢</button>
+    <button id="shell-bar-quit" class="shell-icon-btn" title="退出一念">✕</button>
+  </div>
+  <div id="shell-today-mini" class="shell-today-mini hidden"></div>
+
+  <!-- 展开态：速记面板 -->
+  <div id="shell-panel" class="hidden">
+    <div class="shell-panel-head">
+      <span class="shell-panel-title"><img src="favicon.svg" class="shell-panel-title-logo" alt="">一念</span>
+      <span class="shell-panel-actions">
+        <button id="shell-panel-open" class="shell-icon-btn" title="打开主窗口">⤢</button>
+        <button id="shell-collapse-btn" class="shell-icon-btn" title="收起（Esc）">—</button>
+        <button id="shell-panel-quit" class="shell-icon-btn" title="退出一念">✕</button>
+      </span>
+    </div>
+    <!-- 未登录提示：登录只在主窗口做（登录态共享，主窗口登好后这里 5 秒内自动生效）。
+         显隐由 app.js 的 setShellAuthUI 控制 -->
+    <div id="shell-login-hint" class="shell-login-hint hidden">
+      请先在主窗口登录<br>
+      <small>登录态共享：主窗口登录成功后，这里 5 秒内自动生效，无需再登</small>
+    </div>
+    <!-- .input-card / #confirm-bar / #clarify-card 由 app.js 搬进这里 -->
+    <!-- #shell-today：最近临近待办，由 app.js renderShellToday 填充 -->
+    <div id="shell-today" class="shell-today"></div>
+  </div>
+</div>
+
+<!-- “唤起小窗”悬浮按钮（仅浏览器显示，壳内由 CSS 隐藏）：点一下唤醒 速记.exe 桌面小窗 -->
+<button id="invoke-shell-fab" title="唤起一念桌面小窗（需先安装 一念.exe）">⚡ 唤起小窗</button>
+
+<!-- 记住：script 顺序不能乱，app.js 依赖前面几个 -->
+<script src="js/cloud.js"></script>
+<script src="js/mock-data.js"></script>
+<script src="js/db.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/user.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

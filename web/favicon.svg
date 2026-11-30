@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 一念图标 v2（用户选定：方案 A 闪电+勾）：深色底 + 白色闪电 + 青色对勾徽标 -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2436"/>
+      <stop offset="1" stop-color="#0d1420"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#g)"/>
+  <!-- 闪电（一念即发） -->
+  <path d="M37 10 L20 36 L30 36 L26 52 L45 26 L34 26 Z" fill="#ffffff"/>
+  <!-- 青色对勾徽标（闪电落下 = 事项记下） -->
+  <circle cx="44" cy="48" r="9" fill="#22d3ee"/>
+  <path d="M40 48 L43.5 51.5 L49 44.5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

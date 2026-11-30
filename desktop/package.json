@@ -1,0 +1,29 @@
+{
+  "name": "suj-quick-todo-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "一念 · 一句话变待办 —— Electron 悬浮窗壳（数智马拉松 第 7 步）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:log": "electron . --enable-logging",
+    "dist": "electron-builder --win"
+  },
+  "author": "hulingxiang",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "cn.workbuddy.suji",
+    "productName": "一念",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "preload-main.js", "package.json"],
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    }
+  }
+}
