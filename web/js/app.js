@@ -42,16 +42,24 @@ async function boot() {
   var loggedIn = DB_CONFIG.USE_LOCAL;
   if (!DB_CONFIG.USE_LOCAL) {
     // 云端模式：先看有没有登录会话，没有就显示登录层（auth.js 负责）
-    var res = await getCloud().auth.getSession();
-    if (res.error || !res.data) {
-      // 会话在但刚才续期遇到网络抖动时 getSession 会返回空——
-      // 强制再刷一次，成功就免验证码直接进（免登录的关键兑底）
-      try {
-        res = await getCloud().auth.refreshSession();
-      } catch (e) { /* 刷不动就算了，走登录层 */ }
+    // 整段包 try：SDK（jsdelivr CDN）没加载成功时 getCloud() 会直接抛，
+    // 以前这会让整个 boot() reject，连带壳的小窗初始化一起死掉。
+    try {
+      var res = await getCloud().auth.getSession();
+      if (res.error || !res.data) {
+        // 会话在但刚才续期遇到网络抖动时 getSession 会返回空——
+        // 强制再刷一次，成功就免验证码直接进（免登录的关键兑底）
+        try {
+          res = await getCloud().auth.refreshSession();
+        } catch (e) { /* 刷不动就算了，走登录层 */ }
+      }
+      loggedIn = !(res.error || !res.data);
+      if (loggedIn && userBtnEl) userBtnEl.classList.remove("hidden");
+    } catch (e) {
+      // 会话检查失败（SDK 未就绪 / 断网）→ 当未登录处理，但不能拖垮其他初始化
+      if (window.console) console.error("会话检查失败", e);
+      loggedIn = false;
     }
-    loggedIn = !(res.error || !res.data);
-    if (loggedIn && userBtnEl) userBtnEl.classList.remove("hidden");
   }
   setShellAuthUI(loggedIn);   // 壳模式：按登录态切"请先在主窗口登录"提示 / 输入区
   startSync();   // 跨端同步 + 跨窗口登录态同步：未登录也要开轮询，小窗才探测得到"主窗口已登录"
@@ -146,6 +154,9 @@ inputEl.addEventListener("keydown", function (e) {
 async function addFlow() {
   var text = inputEl.value.trim();
   if (!text) return;
+  // 记下提交瞬间的内容：AI 解析要 1-3 秒，这期间用户可能接着往下打，
+  // 那批字不属于这一条，绝不能在解析结束时一起清掉（以前就是这么“跳没了”的）
+  var submitted = text;
 
   // 用户开始新的输入 = 不想再回答之前的确认/追问，一律当作跳过
   // （AI 的判断已经入库，跳过无损；之后在详情里随时能改）
@@ -166,7 +177,8 @@ async function addFlow() {
     // 更新意图：找旧任务 → 确认 → 套用改动
     if (intent === "update") {
       await handleUpdateIntent(result, text);
-      inputEl.value = "";
+      // 只清掉“还是那一句”的情况；用户中途改了内容就留着，免得吞掉他新打的字
+      if (inputEl.value.trim() === submitted) inputEl.value = "";
       return;
     }
 
@@ -204,7 +216,7 @@ async function addFlow() {
     }
 
     showStatus("已记录 " + saved.length + " 条待办", "");
-    inputEl.value = "";
+    if (inputEl.value.trim() === submitted) inputEl.value = "";
     render();
   } catch (err) {
     var m = err.message || "未知错误";
@@ -1379,9 +1391,15 @@ function setupShellDOM() {
 
   // 退出按钮：小条/面板各一个；stopPropagation 避免小条整体点击触发展开
   var barQuit = document.getElementById("shell-bar-quit");
-  if (barQuit) barQuit.addEventListener("click", function (e) { e.stopPropagation(); window.sj.quit(); });
+  if (barQuit) barQuit.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (typeof window.sj.quit === "function") window.sj.quit();
+  });
   var panelQuit = document.getElementById("shell-panel-quit");
-  if (panelQuit) panelQuit.addEventListener("click", function (e) { e.stopPropagation(); window.sj.quit(); });
+  if (panelQuit) panelQuit.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (typeof window.sj.quit === "function") window.sj.quit();
+  });
 
   // “⤢ 打开主窗”按钮：小条 / 面板 head 各一个（stopPropagation 免得小条的
   // “点击展开”也被触发）；双击任意处唤主窗的兜底在下面的 400ms 计时器里
@@ -1391,17 +1409,34 @@ function setupShellDOM() {
   var panelOpen = document.getElementById("shell-panel-open");
   if (panelOpen) panelOpen.addEventListener("click", function (e) { e.stopPropagation(); openMainSafe(); });
 
-  // 输入卡刚搬进面板，补一次登录态外观（boot 里的 setShellAuthUI 跑在搬卡之前，锁不到卡）
-  setShellAuthUI(DB_CONFIG.USE_LOCAL || !overlayEl.classList.contains("hidden"));
-  renderShellToday();                       // 首帧先填一次“最近待办”
+  // —— 关键交互先绑：渲染数据放在后面，即使取不到数据也不能“点不动” ——
+  // 小条点击 → 展开。本地先切显示，再通知主进程改窗口尺寸：
+  // 旧壳没有 onState 回调时，光靠主进程回推会“窗口变大但页面还是小条”，
+  // 所以本地先切一次，onState 存在时会再校正一遍（幂等）
+  shellBar.addEventListener("click", function () {
+    applyShellState("expanded");
+    if (typeof window.sj.expand === "function") window.sj.expand();
+  });
 
-  // 小条点击 → 展开
-  shellBar.addEventListener("click", function () { window.sj.expand(); });
-  // 面板右上"—" → 收起
+  // 输入卡刚搬进面板，补一次登录态外观（boot 里的 setShellAuthUI 跑在搬卡之前，锁不到卡）
+  // 云 SDK 未就绪时 shellUpcoming 可能抛，单独兜住，不阻断上面的绑定
+  try { setShellAuthUI(DB_CONFIG.USE_LOCAL || !overlayEl.classList.contains("hidden")); }
+  catch (e) { if (window.console) console.error("setShellAuthUI 失败", e); }
+  try { renderShellToday(); }
+  catch (e) { if (window.console) console.error("小窗首帧渲染失败", e); }
+  // 面板右上"—" → 收起（同样本地先切，不依赖主进程回调）
   var collapseBtn = document.getElementById("shell-collapse-btn");
-  if (collapseBtn) collapseBtn.addEventListener("click", function () { window.sj.collapse(); });
+  if (collapseBtn) collapseBtn.addEventListener("click", function () {
+    applyShellState("collapsed");
+    if (typeof window.sj.collapse === "function") window.sj.collapse();
+  });
   // Esc → 收起
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.sj.collapse(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      applyShellState("collapsed");
+      if (typeof window.sj.collapse === "function") window.sj.collapse();
+    }
+  });
 
   // 双击小窗任意处（400ms 内两击，输入框/按钮除外）→ 唤出完整主窗口（v4.3）
   // 自己计时而不是用原生 dblclick：小条点一下就展开成面板，两击落点不在同一元素上，
@@ -1424,10 +1459,13 @@ function setupShellDOM() {
   });
 
   // 主进程推来状态 → 切"小条 / 面板"显示；展开时把光标丢进输入框
-  window.sj.onState(function (st) {
-    applyShellState(st);
-    if (st === "expanded") setTimeout(function () { inputEl.focus(); }, 120);
-  });
+  // onState 是 v4.3 才加的接口，旧壳可能没有：缺了就跳过，不能让整个初始化中断
+  if (typeof window.sj.onState === "function") {
+    window.sj.onState(function (st) {
+      applyShellState(st);
+      if (st === "expanded") setTimeout(function () { inputEl.focus(); }, 120);
+    });
+  }
 
   // 提交成功后（且没有挂着的确认 / 追问）自动缩回小条
   new MutationObserver(function () {
@@ -1435,7 +1473,11 @@ function setupShellDOM() {
     var isErr = statusEl.className.indexOf("error") !== -1;
     if (!isErr && (txt.indexOf("已记录") === 0 || txt.indexOf("已更新") === 0)
         && confirmQueue.length === 0 && clarifyQueue.length === 0) {
-      setTimeout(function () { window.sj.collapse(); }, 1100);
+      setTimeout(function () {
+        if (inputEl.value.trim()) return;   // 用户已经在写下一句了，别把面板收走
+        applyShellState("collapsed");
+        if (typeof window.sj.collapse === "function") window.sj.collapse();
+      }, 1100);
     }
   }).observe(statusEl, { childList: true, subtree: true, characterData: true });
 
@@ -1573,12 +1615,24 @@ if (invokeFab) {
 
 // 启动
 function init() {
+  // 壳模式骨架优先：小条 / 面板的样式与点击绑定不依赖云端 SDK。
+  // 历史教训：setupShellDOM 原来挂在 boot().then() 里，一次 getSession 失败
+  // （CDN 上的 SDK 没加载）就让小窗既没有列表、也点不动——壳的骨架比会话重要。
+  if (window.sj && window.sj.isShell) {
+    document.body.classList.add("shell-mode");
+    try { setupShellDOM(); } catch (e) { if (window.console) console.error("壳初始化失败", e); }
+  }
   boot().then(function () {
-    if (!window.sj) return;                 // 浏览器里：走上面正常流程即可
-    setupShellDOM();
+    if (!window.sj || !window.sj.isShell) return;   // 浏览器里：走上面正常流程即可
     // 没登录先展开，露出登录卡；登录过就保持收起小条
     var loggedIn = DB_CONFIG.USE_LOCAL || !userBtnEl.classList.contains("hidden");
-    if (!loggedIn) window.sj.expand();
-  }).catch(function (e) { if (window.console) console.error("boot 出错", e); });
+    if (!loggedIn && typeof window.sj.expand === "function") window.sj.expand();
+  }).catch(function (e) {
+    if (window.console) console.error("boot 出错", e);
+    // 云端没起来也让壳能给出反馈，而不是静默无响应
+    if (window.sj && window.sj.isShell) {
+      try { showStatus("云端连接失败，请检查网络后重开小窗", "error"); } catch (err) {}
+    }
+  });
 }
 init();
