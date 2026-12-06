@@ -19,8 +19,11 @@
  *   云登录 / 云数据库的 publishableKey 只在该发布 Origin 下生效，
  *   loadFile 打开本地 index.html 会连不上云。换地址改 REMOTE_URL 即可。
  * ============================================================ */
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, session } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, session, Menu } = require('electron');
 const path = require('path');
+
+// 去掉 Electron 默认菜单（File/Edit/View…），打包后的窗口不应带它
+Menu.setApplicationMenu(null);
 
 // 要放进壳里的网页地址 = 你已经发布上线的那个
 const REMOTE_URL = 'https://quick-todo-61004.app.workbuddy.host/?sharecode=ADQEQXE5LT';
